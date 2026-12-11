@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f3a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Il Vassoio – gioco di memoria quotidiano</title>
+<style>
+:root{--bg:#1f3a2e;--bg2:#2a4a3b;--card:#f6efe1;--ink:#2b2118;--acc:#e0a526;--ok:#3fae66;--bad:#d9534f;--miss:#f0a030}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--card);min-height:100dvh;display:flex;flex-direction:column;align-items:center}
+header{width:100%;max-width:540px;display:flex;align-items:center;justify-content:space-between;padding:12px 16px 6px}
+h1{font-size:1.35rem;margin:0;letter-spacing:.5px}
+h2{margin:.2em 0;font-size:1.2rem}
+p{margin:.3em 0;line-height:1.45}
+main{width:100%;max-width:540px;padding:4px 14px 28px;display:flex;flex-direction:column;gap:12px}
+.btn{appearance:none;border:0;border-radius:14px;padding:14px 18px;font-size:1.05rem;font-weight:700;background:var(--acc);color:var(--ink);cursor:pointer;width:100%}
+.btn.sec{background:transparent;color:var(--card);border:2px solid #ffffff44}
+.btn:disabled{opacity:.45}
+.icon-btn{background:none;border:0;color:var(--card);font-size:1.4rem;cursor:pointer}
+.box{background:var(--bg2);border-radius:16px;padding:14px 16px}
+.muted{opacity:.75;font-size:.92rem}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:6px}
+.stats b{display:block;font-size:1.5rem}
+.stats span{font-size:.75rem;opacity:.8}
+.levels{display:flex;gap:6px;justify-content:center;font-size:1.6rem;letter-spacing:2px}
+.pill{display:inline-block;background:#ffffff22;border-radius:999px;padding:3px 10px;font-size:.8rem}
+.timer{height:10px;background:#ffffff22;border-radius:6px;overflow:hidden}
+.timer>i{display:block;height:100%;background:var(--acc);width:100%}
+/* vassoio */
+.tray{position:relative;width:100%;border-radius:20px;padding:0;overflow:hidden;
+  background:linear-gradient(135deg,#8a5a32,#6b4424 60%,#7d4f2b);box-shadow:0 8px 24px #0006,inset 0 2px 0 #ffffff30}
+.tray::before{content:"";position:absolute;inset:4%;border-radius:12px;
+  background:repeating-linear-gradient(90deg,#d8b585 0 22px,#d2ad7b 22px 44px),#d8b585;box-shadow:inset 0 3px 10px #0005}
+.item{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));font-size:var(--fs,32px);line-height:1;
+  user-select:none;-webkit-user-select:none;cursor:pointer;padding:.08em;border-radius:50%;transition:box-shadow .15s}
+.item .g{display:inline-block;filter:drop-shadow(0 3px 2px #0005)}
+.item.sel{box-shadow:0 0 0 4px var(--acc)}
+.item.hit{box-shadow:0 0 0 4px var(--ok)}
+.item.wrong{box-shadow:0 0 0 4px var(--bad)}
+.item.miss{box-shadow:0 0 0 4px var(--miss)}
+.ghost{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));font-size:var(--fs,32px);line-height:1;opacity:.35;
+  outline:3px dashed var(--miss);outline-offset:2px;border-radius:50%;pointer-events:none}
+.tag{position:absolute;left:50%;top:100%;transform:translateX(-50%) rotate(calc(-1 * var(--r)));margin-top:2px;white-space:nowrap;
+  font-size:11px;background:#000c;color:#fff;padding:1px 6px;border-radius:6px;pointer-events:none;z-index:3}
+.cover{position:absolute;inset:0;z-index:5;transform:translateY(-105%);transition:transform .7s cubic-bezier(.6,.1,.3,1);
+  background:repeating-linear-gradient(0deg,#b8322a 0 18px,#c94a3f 18px 36px),#b8322a;
+  background-image:repeating-linear-gradient(0deg,#ffffff22 0 2px,transparent 2px 36px),repeating-linear-gradient(90deg,#ffffff22 0 2px,transparent 2px 36px);
+  background-color:#b8322a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;color:#fff;text-shadow:0 2px 4px #0008}
+.cover.on{transform:none}
+/* candidati */
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
+.cand{background:var(--card);color:var(--ink);border:0;border-radius:12px;padding:8px 2px 6px;font-size:30px;display:flex;flex-direction:column;
+  align-items:center;gap:2px;cursor:pointer;line-height:1.1}
+.cand small{font-size:10.5px;opacity:.8}
+.cand.sel{box-shadow:0 0 0 3px var(--acc);background:#fff4d6}
+.cand.hit{background:#bfe6c9;box-shadow:0 0 0 3px var(--ok)}
+.cand.wrong{background:#f4c2bb;box-shadow:0 0 0 3px var(--bad)}
+.cand.miss{box-shadow:0 0 0 3px var(--miss)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.big{font-size:2.2rem;font-weight:800}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:10px;z-index:99}
+dialog{border:0;border-radius:16px;max-width:460px;width:92vw;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧺 Il Vassoio</h1>
+  <button class="icon-btn" id="helpBtn" aria-label="Regole">❔</button>
+</header>
+<main id="app"></main>
+
+<dialog id="help">
+  <h2>Come si gioca</h2>
+  <p>È il classico gioco scout del vassoio: osservi gli oggetti per un tempo limitato, poi il vassoio viene coperto col fazzolettone.</p>
+  <p><b>Ogni giorno una nuova sfida</b>, uguale per tutti, in 5 livelli:</p>
+  <p>1️⃣ <b>Il vassoio</b> – ritrova gli oggetti che c'erano<br>
+     2️⃣ <b>Chi si è mosso?</b> – trova gli oggetti spostati<br>
+     3️⃣ <b>Occhio al dettaglio</b> – trova gli oggetti alterati (colore, misura, rotazione, sostituiti)<br>
+     4️⃣ <b>Prova scout</b> – 15 oggetti, 1 minuto<br>
+     5️⃣ <b>Il vassoio truccato</b> – spostati e alterati insieme</p>
+  <p>Ogni risposta sbagliata annulla una giusta. 🟩 ≥ 90% · 🟨 ≥ 50% · 🟥 sotto.</p>
+  <form method="dialog"><button class="btn">Ho capito</button></form>
+</dialog>
+
+<script>
+"use strict";
+/* ---------- dati ---------- */
+const OGGETTI=[["🔑","chiave"],["✂️","forbici"],["🖊️","penna"],["📎","graffetta"],["🧭","bussola"],["🔦","torcia"],["🕯️","candela"],
+["🧵","rocchetto"],["🧷","spilla"],["🔔","campanella"],["⏰","sveglia"],["⌚","orologio"],["📏","righello"],["🔍","lente"],["🧲","calamita"],
+["🪙","moneta"],["🎲","dado"],["🧩","puzzle"],["🎈","palloncino"],["🍎","mela"],["🍋","limone"],["🍌","banana"],["🥕","carota"],["🌰","castagna"],
+["🍄","fungo"],["🌽","pannocchia"],["🥚","uovo"],["🍪","biscotto"],["🧀","formaggio"],["🪶","piuma"],["🍂","foglia"],["🐚","conchiglia"],
+["🌵","cactus"],["🌻","girasole"],["🦴","osso"],["🧦","calzino"],["🧤","guanti"],["🧢","berretto"],["👓","occhiali"],["🎀","fiocco"],
+["💍","anello"],["🔨","martello"],["🔧","chiave inglese"],["🪛","cacciavite"],["🧯","estintore"],["🪥","spazzolino"],["🧼","sapone"],
+["🧽","spugna"],["🥄","cucchiaio"],["☕","tazza"],["🫖","teiera"],["🧂","sale"],["📷","fotocamera"],["📱","telefono"],["🔋","pila"],
+["💡","lampadina"],["🎺","tromba"],["🥁","tamburo"],["🪁","aquilone"],["⚽","pallone"],["🏓","racchetta"],["📕","libro"],["✉️","busta"],
+["🗺️","mappa"],["⛺","tenda"],["🧸","orsetto"],["🪀","yo-yo"],["🍐","pera"],["🥨","brezel"],["🎨","tavolozza"],["🖍️","pastello"],["📌","puntina"]];
+const SIMILI={"🍎":["🍏","mela verde"],"🔑":["🗝️","chiave antica"],"🍋":["🍊","arancia"],"⌚":["⏱️","cronometro"],"⏰":["🕰️","pendola"],
+"🧢":["👒","cappello"],"👓":["🕶️","occhiali da sole"],"🍪":["🍩","ciambella"],"☕":["🍵","tè"],"⚽":["🏀","palla da basket"],
+"🎲":["🃏","carta"],"🔔":["🛎️","campanello"],"📕":["📘","libro blu"],"✉️":["📩","lettera"],"🌻":["🌼","margherita"],"🍂":["🍁","acero"],
+"🧀":["🧈","burro"],"🥕":["🌶️","peperoncino"],"🔨":["🪓","ascia"],"🍐":["🍑","pesca"],"🎈":["🏮","lanterna"],"🖊️":["✏️","matita"],
+"📌":["📍","spillo"],"🧤":["🥊","guantone"],"🔦":["🪔","lucerna"],"🍄":["🥦","broccolo"],"🥨":["🥐","cornetto"],"📷":["📹","videocamera"]};
+const NO_ROT=new Set(["⚽","🪙","🍪","🎲","🧩","🥚","🧶","💡","🔍","🌻","🧭","🌰"]);
+const NO_HUE=new Set(["📎","🔩","🪶","🧷","✉️","🦴","🥄","🧯","⌚","🔋","📷"]);
+
+const LIVELLI=[
+ {tipo:"memoria",nome:"Il vassoio",n:8,t:30,distr:8,extra:4,
+  desc:"Memorizza gli 8 oggetti. Poi il vassoio verrà coperto: ritrova quelli che c'erano."},
+ {tipo:"sposta",nome:"Chi si è mosso?",n:10,t:25,k:3,extra:5,
+  desc:"Osserva bene dove sono gli oggetti. Quando il vassoio si riapre, 3 oggetti avranno cambiato posto: trovali."},
+ {tipo:"altera",nome:"Occhio al dettaglio",n:12,t:25,k:3,extra:3,
+  desc:"Osserva colori, misure e orientamento. Dopo la copertura, 3 oggetti saranno diversi: trovali."},
+ {tipo:"memoria",nome:"Prova scout",n:15,t:60,distr:15,extra:5,similar:true,
+  desc:"La prova classica: 15 oggetti, un minuto. Attenzione: tra le risposte ci sono oggetti molto simili!"},
+ {tipo:"misto",nome:"Il vassoio truccato",n:16,t:30,k:4,extra:4,
+  desc:"16 oggetti. Alla riapertura 4 sono cambiati: alcuni spostati, altri alterati. Trovali tutti."}
+];
+const EPOCA=new Date(2026,11,1); // #1 = 1 dicembre 2026
+
+/* ---------- utilità ---------- */
+function hashStr(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return (h^=h>>>16)>>>0}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function dateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function todayKey(){return dateKey(new Date())}
+function yesterdayKey(){const d=new Date();d.setDate(d.getDate()-1);return dateKey(d)}
+function gameNumber(){const d=new Date();d.setHours(0,0,0,0);return Math.round((d-EPOCA)/864e5)+1}
+function load(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function square(p){return p>=.9?"🟩":p>=.5?"🟨":"🟥"}
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+const $app=document.getElementById("app");
+function h(html){$app.innerHTML=html;window.scrollTo(0,0)}
+
+/* ---------- generazione livello (deterministica) ---------- */
+function genLevel(cfg,rng){
+  const cols=cfg.n<=10?4:5, cells=cfg.n+cfg.extra, rows=Math.ceil(cells/cols), tot=cols*rows;
+  const pool=shuffle(OGGETTI,rng);
+  const objs=pool.slice(0,cfg.n);
+  const cellOrder=shuffle([...Array(tot).keys()],rng);
+  const items=objs.map(([e,name],i)=>({e,name,cell:cellOrder[i],r:Math.round(rng()*40-20),dx:rng()*.3-.15,dy:rng()*.3-.15}));
+  const free=cellOrder.slice(cfg.n);
+  const lv={cfg,cols,rows,items,changes:[]};
+  if(cfg.tipo==="memoria"){
+    const present=new Set(objs.map(o=>o[0]));
+    let distr=[];
+    if(cfg.similar){
+      shuffle(items,rng).forEach(it=>{const s=SIMILI[it.e];if(s&&distr.length<Math.floor(cfg.distr/2)&&!present.has(s[0]))distr.push(s)});
+    }
+    for(const o of pool.slice(cfg.n)){if(distr.length>=cfg.distr)break;distr.push(o)}
+    lv.cands=shuffle([...objs.map(o=>({e:o[0],name:o[1],real:true})),...distr.map(o=>({e:o[0],name:o[1],real:false}))],rng);
+    return lv;
+  }
+  const idx=shuffle([...items.keys()],rng).slice(0,cfg.k);
+  const nMove=cfg.tipo==="sposta"?cfg.k:cfg.tipo==="altera"?0:Math.floor(cfg.k/2);
+  const freeSh=shuffle(free,rng);
+  const presentE=new Set(items.map(i=>i.e));
+  idx.forEach((ii,j)=>{
+    const it=items[ii];
+    if(j<nMove){lv.changes.push({i:ii,t:"move",cell:freeSh.pop()})}
+    else{
+      const opts=[];
+      if(SIMILI[it.e]&&!presentE.has(SIMILI[it.e][0]))opts.push("swap","swap");
+      if(!NO_HUE.has(it.e))opts.push("hue");
+      if(!NO_ROT.has(it.e))opts.push("rot");
+      opts.push("size");
+      lv.changes.push({i:ii,t:opts[Math.floor(rng()*opts.length)]});
+    }
+  });
+  return lv;
+}
+function changedItems(lv){
+  const items=lv.items.map(it=>({...it}));
+  lv.changes.forEach(c=>{
+    const it=items[c.i];
+    if(c.t==="move")it.cell=c.cell;
+    else if(c.t==="swap"){const s=SIMILI[it.e];it.e=s[0];it.name=s[1]}
+    else it.mod=c.t;
+  });
+  return items;
+}
+const TAGS={move:"spostato",hue:"colore",rot:"ruotato",size:"rimpicciolito"};
+
+/* ---------- rendering vassoio ---------- */
+function pos(lv,cell,it){
+  const c=cell%lv.cols, r=Math.floor(cell/lv.cols);
+  return {x:8+(c+.5+it.dx)/lv.cols*84, y:8+(r+.5+it.dy)/lv.rows*84};
+}
+function glyphStyle(mod){
+  if(mod==="hue")return "filter:hue-rotate(170deg) saturate(1.6) drop-shadow(0 3px 2px #0005)";
+  if(mod==="rot")return "transform:rotate(90deg)";
+  if(mod==="size")return "transform:scale(.62)";
+  return "";
+}
+function trayHTML(lv,items,opts={}){
+  let s=`<div class="tray" id="tray" data-cols="${lv.cols}" style="aspect-ratio:${lv.cols}/${(lv.rows*0.92).toFixed(2)}">`;
+  (opts.ghosts||[]).forEach(g=>{const p=pos(lv,g.cell,g);s+=`<span class="ghost" style="left:${p.x}%;top:${p.y}%;--r:${g.r}deg">${g.e}</span>`});
+  items.forEach((it,i)=>{
+    const p=pos(lv,it.cell,it);
+    s+=`<span class="item ${it.cls||""}" data-i="${i}" style="left:${p.x}%;top:${p.y}%;--r:${it.r}deg"><span class="g" style="${glyphStyle(it.mod)}">${it.e}</span>${it.tag?`<span class="tag">${it.tag}</span>`:""}</span>`;
+  });
+  s+=`<div class="cover ${opts.covered?"on":""}" id="cover">⚜️</div></div>`;
+  return s;
+}
+function fitTray(){document.querySelectorAll(".tray").forEach(t=>{t.style.setProperty("--fs",Math.min(52,t.clientWidth/(+t.dataset.cols)*0.46)+"px")})}
+addEventListener("resize",fitTray);
+
+/* ---------- stato partita ---------- */
+let S=null, timerId=null;
+function newSession(mode){
+  const key=mode==="daily"?todayKey():"pratica-"+Date.now()+"-"+Math.random();
+  const saved=mode==="daily"?load("vassoio-daily",null):null;
+  const results=(saved&&saved.date===key)?saved.results:[];
+  S={mode,key,results};
+}
+function persist(){if(S.mode==="daily")save("vassoio-daily",{date:S.key,results:S.results})}
+
+/* ---------- schermate ---------- */
+function home(){
+  clearInterval(timerId);
+  const st=load("vassoio-stats",{played:0,streak:0,maxStreak:0,best:0,last:null});
+  const saved=load("vassoio-daily",null);
+  const today=saved&&saved.date===todayKey()?saved.results:[];
+  const done=today.length>=LIVELLI.length;
+  const streak=(st.last===todayKey()||st.last===yesterdayKey())?st.streak:0;
+  h(`
+  <div class="box">
+    <div class="row"><h2>Sfida n. ${gameNumber()}</h2><span class="pill">${new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"})}</span></div>
+    <p class="muted">Osserva il vassoio, poi il fazzolettone lo copre. Ogni giorno 5 livelli nuovi, uguali per tutti.</p>
+    <div class="levels" style="margin:10px 0">${LIVELLI.map((_,i)=>today[i]?square(today[i].pct):"⬜").join("")}</div>
+    <button class="btn" id="play">${done?"📊 Vedi il risultato di oggi":today.length?"▶️ Continua (livello "+(today.length+1)+")":"▶️ Gioca la sfida di oggi"}</button>
+  </div>
+  <button class="btn sec" id="practice">🎯 Allenamento libero</button>
+  <div class="box">
+    <div class="stats">
+      <div><b>${st.played}</b><span>giocate</span></div>
+      <div><b>${streak}</b><span>serie</span></div>
+      <div><b>${st.maxStreak}</b><span>serie max</span></div>
+      <div><b>${st.best}</b><span>record /500</span></div>
+    </div>
+  </div>`);
+  document.getElementById("play").onclick=()=>{newSession("daily");done?final():intro()};
+  document.getElementById("practice").onclick=()=>{newSession("practice");intro()};
+}
+
+function intro(){
+  const i=S.results.length, cfg=LIVELLI[i];
+  h(`
+  <div class="row"><span class="pill">${S.mode==="daily"?"Sfida n. "+gameNumber():"Allenamento"}</span><span class="pill">Livello ${i+1}/5</span></div>
+  <div class="levels">${LIVELLI.map((_,j)=>S.results[j]?square(S.results[j].pct):j===i?"🔸":"⬜").join("")}</div>
+  <div class="box">
+    <h2>${i+1}. ${cfg.nome}</h2>
+    <p>${cfg.desc}</p>
+    <p class="muted">⏱️ ${cfg.t} secondi · ${cfg.n} oggetti</p>
+  </div>
+  <button class="btn" id="go">Scopri il vassoio</button>
+  <button class="btn sec" id="back">← Menu</button>`);
+  document.getElementById("go").onclick=()=>observe(genLevel(cfg,mulberry32(hashStr(S.key+"#"+i))));
+  document.getElementById("back").onclick=home;
+}
+
+function observe(lv){
+  const cfg=lv.cfg;
+  h(`
+  <div class="row"><b>${cfg.nome}</b><span class="pill" id="secs">${cfg.t}s</span></div>
+  <div class="timer"><i id="bar"></i></div>
+  ${trayHTML(lv,lv.items,{covered:true})}
+  <button class="btn" id="ready">Ho memorizzato ✋</button>`);
+  fitTray();
+  const cover=document.getElementById("cover"), bar=document.getElementById("bar");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    cover.classList.remove("on");
+    const t0=Date.now()+700;
+    clearInterval(timerId);
+    timerId=setInterval(()=>{
+      const left=Math.max(0,cfg.t-(Date.now()-t0)/1000);
+      bar.style.width=(left/cfg.t*100)+"%";
+      document.getElementById("secs").textContent=Math.ceil(left)+"s";
+      if(left<=0)endObserve(lv);
+    },100);
+  }));
+  document.getElementById("ready").onclick=()=>endObserve(lv);
+}
+
+function endObserve(lv){
+  clearInterval(timerId);
+  const cover=document.getElementById("cover");
+  cover.classList.add("on");
+  const btn=document.getElementById("ready");btn.disabled=true;btn.textContent="Il vassoio è coperto…";
+  setTimeout(()=>lv.cfg.tipo==="memoria"?answerMemory(lv):answerChanges(lv),lv.cfg.tipo==="memoria"?800:1800);
+}
+
+function answerMemory(lv){
+  const sel=new Set();
+  h(`
+  <div class="row"><b>${lv.cfg.nome}</b><span class="pill" id="cnt">0 / ${lv.cfg.n}</span></div>
+  <p>Quali oggetti c'erano sul vassoio? Toccali.</p>
+  <div class="cands" id="cands">${lv.cands.map((c,i)=>`<button class="cand" data-i="${i}">${c.e}<small>${c.name}</small></button>`).join("")}</div>
+  <button class="btn" id="ok">Conferma</button>`);
+  document.getElementById("cands").onclick=e=>{
+    const b=e.target.closest(".cand");if(!b)return;const i=+b.dataset.i;
+    sel.has(i)?sel.delete(i):sel.add(i);b.classList.toggle("sel");
+    document.getElementById("cnt").textContent=sel.size+" / "+lv.cfg.n;
+  };
+  document.getElementById("ok").onclick=()=>{
+    let hit=0,wrong=0;
+    document.querySelectorAll(".cand").forEach(b=>{
+      const i=+b.dataset.i,c=lv.cands[i];b.classList.remove("sel");b.disabled=true;
+      if(sel.has(i)&&c.real){hit++;b.classList.add("hit")}
+      else if(sel.has(i)){wrong++;b.classList.add("wrong")}
+      else if(c.real)b.classList.add("miss");
+    });
+    finishLevel(lv,hit,wrong,lv.cfg.n,`
+      <div class="legend"><span><i style="background:var(--ok)"></i>trovato</span><span><i style="background:var(--miss)"></i>dimenticato</span><span><i style="background:var(--bad)"></i>non c'era</span></div>
+      ${trayHTML(lv,lv.items)}`);
+  };
+}
+
+function answerChanges(lv){
+  const items=changedItems(lv), k=lv.cfg.k, sel=new Set();
+  h(`
+  <div class="row"><b>${lv.cfg.nome}</b><span class="pill" id="cnt">0 / ${k}</span></div>
+  <p>Tocca gli oggetti che sono cambiati (sono <b>${k}</b>).</p>
+  ${trayHTML(lv,items,{covered:true})}
+  <button class="btn" id="ok">Conferma</button>`);
+  fitTray();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById("cover").classList.remove("on")));
+  document.getElementById("tray").onclick=e=>{
+    const el=e.target.closest(".item");if(!el)return;const i=+el.dataset.i;
+    sel.has(i)?sel.delete(i):sel.add(i);el.classList.toggle("sel");
+    document.getElementById("cnt").textContent=sel.size+" / "+k;
+  };
+  document.getElementById("ok").onclick=()=>{
+    const ch=new Map(lv.changes.map(c=>[c.i,c]));let hit=0,wrong=0;const ghosts=[];
+    items.forEach((it,i)=>{
+      const c=ch.get(i);
+      if(c){
+        it.cls=sel.has(i)?"hit":"miss";if(sel.has(i))hit++;
+        it.tag=c.t==="swap"?"era "+lv.items[i].e:TAGS[c.t];
+        if(c.t==="move")ghosts.push(lv.items[i]);
+      }else if(sel.has(i)){it.cls="wrong";wrong++}
+    });
+    finishLevel(lv,hit,wrong,k,`
+      <div class="legend"><span><i style="background:var(--ok)"></i>trovato</span><span><i style="background:var(--miss)"></i>sfuggito</span><span><i style="background:var(--bad)"></i>non cambiato</span><span>◌ posizione di prima</span></div>
+      ${trayHTML(lv,items,{ghosts})}`);
+  };
+}
+
+function finishLevel(lv,hit,wrong,tot,body){
+  const pct=Math.max(0,hit-wrong)/tot, pts=Math.round(pct*100);
+  S.results.push({pct,pts});persist();
+  const last=S.results.length>=LIVELLI.length;
+  const msg=pct>=1?"Perfetto! Occhio da Esploratore 🦅":pct>=.9?"Ottimo lavoro!":pct>=.5?"Non male, si può migliorare":"Il fazzolettone ha vinto stavolta 😅";
+  h(`
+  <div class="row"><b>${lv.cfg.nome}</b><span class="pill">${square(pct)} ${pts} punti</span></div>
+  <div class="box"><p><b>${msg}</b></p><p class="muted">Giusti: ${hit}/${tot} · Errori: ${wrong}</p></div>
+  ${body}
+  <button class="btn" id="next">${last?"Vedi il risultato finale":"Livello successivo →"}</button>`);
+  fitTray();
+  document.getElementById("next").onclick=()=>last?(updateStats(),final()):intro();
+}
+
+function updateStats(){
+  if(S.mode!=="daily")return;
+  const st=load("vassoio-stats",{played:0,streak:0,maxStreak:0,best:0,last:null});
+  if(st.last===S.key)return;
+  const total=S.results.reduce((a,r)=>a+r.pts,0);
+  st.streak=st.last===yesterdayKey()?st.streak+1:1;
+  st.maxStreak=Math.max(st.maxStreak,st.streak);
+  st.played++;st.best=Math.max(st.best,total);st.last=S.key;
+  save("vassoio-stats",st);
+}
+
+function shareText(){
+  const total=S.results.reduce((a,r)=>a+r.pts,0);
+  const head=S.mode==="daily"?`Il Vassoio n. ${gameNumber()} 🧺`:"Il Vassoio – allenamento 🧺";
+  return `${head}\n${S.results.map(r=>square(r.pct)).join("")} ${total}/500\n${location.href.split("#")[0]}`;
+}
+
+function final(){
+  const total=S.results.reduce((a,r)=>a+r.pts,0);
+  const title=total>=480?"Occhio di Lince 🐆":total>=400?"Esploratore esperto 🧭":total>=300?"Buona caccia! 🏕️":total>=200?"Novizio attento 🌱":"Lupetto distratto 🐺";
+  h(`
+  <div class="box" style="text-align:center">
+    <p class="muted">${S.mode==="daily"?"Sfida n. "+gameNumber():"Allenamento"}</p>
+    <div class="levels" style="font-size:2rem">${S.results.map(r=>square(r.pct)).join("")}</div>
+    <div class="big">${total}<span style="font-size:1rem;opacity:.7"> / 500</span></div>
+    <p><b>${title}</b></p>
+    ${LIVELLI.map((l,i)=>`<div class="row muted"><span>${i+1}. ${l.nome}</span><span>${S.results[i].pts}</span></div>`).join("")}
+  </div>
+  <button class="btn" id="share">📤 Condividi</button>
+  ${S.mode==="daily"?`<p class="muted" style="text-align:center">Prossima sfida tra <b id="cd"></b></p>`:""}
+  <button class="btn sec" id="practice">🎯 Allenamento libero</button>
+  <button class="btn sec" id="menu">← Menu</button>`);
+  document.getElementById("share").onclick=async()=>{
+    const txt=shareText();
+    try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){if(e.name==="AbortError")return}
+    try{await navigator.clipboard.writeText(txt);toast("Risultato copiato!")}catch(e){prompt("Copia il risultato:",txt)}
+  };
+  document.getElementById("practice").onclick=()=>{newSession("practice");intro()};
+  document.getElementById("menu").onclick=home;
+  if(S.mode==="daily"){
+    const tick=()=>{const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const s=Math.floor((m-n)/1000);
+      const el=document.getElementById("cd");if(!el)return clearInterval(timerId);
+      el.textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,"0")).join(":")};
+    clearInterval(timerId);tick();timerId=setInterval(tick,1000);
+  }
+}
+
+document.getElementById("helpBtn").onclick=()=>document.getElementById("help").showModal();
+if(!load("vassoio-visto",false)){save("vassoio-visto",true);setTimeout(()=>document.getElementById("help").showModal(),300)}
+home();
+</script>
+</body>
+</html>
